@@ -24,3 +24,10 @@ Resets `node_modules` + lockfile, upgrades to latest semver-compatible versions,
 Last checked: 2026-07-06 — **0 vulnerabilities** (after upgrading `@earendil-works/pi-coding-agent` from `^0.74.0` to `^0.80.3`).
 
 Monitor for new advisories via `npm audit` or weekly cron if desired.
+
+## Maintenance
+
+Single source of truth: `.pi/skills/repo-maintenance/SKILL.md`.
+Test command: `npm run test` (vitest run).
+Precommit gate: `npm run precommit` (typecheck + test + audit moderate).
+Hard wall: do not touch `pi.extensions` manifest, `src/`, `test/`, `tool-descriptions/`, or `index.ts`.
