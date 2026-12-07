@@ -42,10 +42,6 @@
     "test:watch": "vitest",
     "precommit": "tsc --noEmit && npm run test && npm audit --audit-level=moderate"
   },
-  "overrides": {
-    "nanoid": "3.3.18",
-    "postcss": "8.5.28"
-  },
   "devDependencies": {
     "@earendil-works/pi-ai": "^1.0.0",
     "@earendil-works/pi-coding-agent": "^1.0.0",
