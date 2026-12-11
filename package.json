@@ -42,14 +42,19 @@
     "test:watch": "vitest",
     "precommit": "tsc --noEmit && npm run test && npm audit --audit-level=moderate"
   },
+  "overrides": {
+    "@earendil-works/pi-coding-agent": {
+      "minimatch": "11.0.12"
+    }
+  },
   "devDependencies": {
-    "@earendil-works/pi-ai": "^1.0.0",
-    "@earendil-works/pi-coding-agent": "^1.0.0",
-    "@earendil-works/pi-tui": "^1.0.0",
+    "@earendil-works/pi-ai": "^1.9.1",
+    "@earendil-works/pi-coding-agent": "^1.9.1",
+    "@earendil-works/pi-tui": "^1.9.1",
     "@sinclair/typebox": "^0.34.52",
-    "@types/node": "^26.6.3",
+    "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.2"
+    "vitest": "^5.1.2"
   }
 }

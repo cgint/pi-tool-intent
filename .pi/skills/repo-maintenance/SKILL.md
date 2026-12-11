@@ -58,15 +58,18 @@ change; prune stale entries.
 - No `build` script exists; the repo is a TypeScript-only extension with no dist output.
 
 **Node version**
-- No `engines` pin in package.json. `@types/node: ^26.6.3` in devDependencies implies Node ≥ 26 at typecheck time, but no runtime constraint is enforced. A maintenance agent should verify `node --version` before running anything; if Node is below 26, typecheck may pass with type warnings only.
+- No `engines` pin in package.json. Distinguish the two Node baselines: `@types/node: ^26.6.12` declares the Node 26.x **API surface for typechecking only** (the caret stays within 26.x and can never select 27.x); it does not require or imply Node ≥ 26 anywhere. The **actual runtime** is the CI matrix Node 22/24 (the `@earendil-works/pi-*` trio requires `node >= 22.19.0`; setup-node resolves `22` to the latest 22.x — keep that floor when changing the matrix). `tsc` is runtime-version-independent, so typecheck results are identical across the matrix.
+- Drift caveat: types newer than the minimum runtime could declare APIs absent on Node 22. Current code uses only long-stable APIs (`fs.readFileSync`, `URL`, `node:path`), so no narrower `@types/node` baseline is needed today; revisit if the extension starts using version-sensitive Node APIs.
 
-**Existing overrides (package.json, verified 2026-11-05)**
-- `nanoid: 3.3.18` and `postcss: 8.5.28` are pinned via `overrides` in package.json. Both are transitive dev dependencies (introduced by `@earendil-works/pi-coding-agent` or its peer deps, not direct). The lockfile confirms both resolve to exactly those versions with `"peer": true`. They were added in commit `e669cb2` ("chore(deps): update dependencies to latest").
-- **Why they exist:** nanoid had a CVE (GHSA-89c7-fmwh-5v5m, "Regular Expression Denial of Service") affecting < 3.3.18. postcss had a CVE (GHSA-4q5h-c632-5c5c, "Malicious URL injection in comments") affecting < 8.5.28. The overrides pin the minimum non-vulnerable versions while letting the rest of the tree stay at latest.
-- **Maintenance rule:** If either override's version is no longer the minimum non-vulnerable, upgrade that pin (not remove the override) so `npm audit` stays green without loosening anything. Removing the override without upgrading the transitive dep is NOT a valid fix.
+**Existing overrides (package.json, verified 2026-12-11)**
+- One scoped override: `"@earendil-works/pi-coding-agent": { "minimatch": "11.0.12" }`. It is the only minimatch consumer in the tree (`npm ls minimatch --all`), so the override is scoped to that parent and cannot touch other consumers.
+- **Why it exists:** `@earendil-works/pi-coding-agent` 1.9.1 (latest) pins `minimatch: 11.0.9` exactly; GHSA-3924-r96c-gp9w affects 11.0.6–11.0.9. `npm audit fix`'s only suggestion is downgrading pi-coding-agent to 1.7.0 (forbidden: downgrade-to-dodge/`--force`). 11.0.9 → 11.0.12 is a patch-level bump with identical exports; the diff is the cache-key fix plus `limit` option validation only (verified by dist diff 2026-12-11).
+- **Removal condition:** remove the override when an upstream `@earendil-works/pi-coding-agent` release's `dependencies.minimatch` range admits >= 11.0.10 (check `npm view @earendil-works/pi-coding-agent dependencies.minimatch` for the latest version), then re-run `npm install && npm audit` to confirm 0 vulnerabilities without it.
+- **Maintenance rule:** if the pinned version falls below the minimum non-vulnerable version for a new advisory, upgrade the pin (not remove the override). Never widen the override to a flat `minimatch` key (would force 11.x on any future cross-major consumer) and never remove it while the upstream pin is still vulnerable. Removing the override without upgrading the transitive dep is NOT a valid fix.
+- The former `nanoid`/`postcss` overrides (from commit `e669cb2`) were removed upstream in commit `345729e`; their advisories no longer resolve anywhere in the tree. Do not re-add them.
 
 **Known issues**
-- `@types/node: ^26.6.3` is a caret range; if Node 27 types appear and the repo is tested on Node 22 (current system), there may be a type mismatch window. This is not a blocker but an agent running on an old Node may see spurious type errors that are not regressions.
+- CI (`.github/workflows/ci.yml`) runs `npm ci`, `tsc --noEmit`, and `npm test` but NOT `npm audit`; the audit gate is local precommit-only. Do not read a green CI run as audit verification.
 - The `files` array in package.json explicitly lists `index.ts`, `src/`, `tool-descriptions/`, `README.md`, `LICENSE`. The `pi.extensions` entry `./index.ts` is the single entry point; a maintenance agent must not touch this field.
 - `ajv: ^8.20.0` is a direct dev dependency (used for JSON schema validation in tests). It is NOT a transitive dep of pi-coding-agent.
 

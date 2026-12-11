@@ -21,7 +21,7 @@ Resets `node_modules` + lockfile, upgrades to latest semver-compatible versions,
 
 ### Current vulnerability status
 
-Last checked: 2026-07-06 — **0 vulnerabilities** (after upgrading `@earendil-works/pi-coding-agent` from `^0.74.0` to `^0.80.3`).
+Last checked: 2026-12-11 — **0 vulnerabilities** (after aligning the `@earendil-works/pi-*` trio to `^1.9.1`, vitest `^5.1.2`, `@types/node` `^26.6.12`, and adding a scoped `minimatch` override — see `.pi/skills/repo-maintenance/SKILL.md` and `agent/dep-refresh-20261211.md`). Note `npm audit fix` must NOT be run blindly here: for the GHSA-3924-r96c-gp9w finding it suggests downgrading `@earendil-works/pi-coding-agent` to 1.7.0, which the maintenance skill forbids; the scoped override is the sanctioned fix.
 
 Monitor for new advisories via `npm audit` or weekly cron if desired.
 
