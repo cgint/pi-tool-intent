@@ -2,7 +2,7 @@ import { type ThemeColor } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { createBashTool } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
-import { Type } from "@sinclair/typebox";
+import { type TSchema, Type } from "@sinclair/typebox";
 import { readFileSync } from "fs";
 import { INVESTIGATIVE_INTENT_GUIDELINE } from "./prompt-guidelines";
 
@@ -97,7 +97,16 @@ function formatBashCall(
   return text;
 }
 
-type BashToolDefinition = ToolDefinition<typeof bashToolSchema> & { renderShell?: "default" | "self" };
+/**
+ * Codemode resolves a script call to `structuredContent` only when the registered tool declares
+ * an `outputSchema`; otherwise it resolves to text. The wrapper mirrors the built-in bash's
+ * schema (see registerBashTool) and returns the delegate's result unchanged, so codemode scripts
+ * get structured results (`exit_code`, `output`, ...) including non-zero exits. Runtimes without
+ * structured-output support declare no schema; behavior there is unchanged.
+ */
+type BashToolDefinition = ToolDefinition<typeof bashToolSchema> & {
+  renderShell?: "default" | "self";
+};
 
 const bashToolDefinition: BashToolDefinition = {
   name: "bash",
@@ -129,5 +138,13 @@ const bashToolDefinition: BashToolDefinition = {
 };
 
 export function registerBashTool(pi: ExtensionAPI): void {
-  pi.registerTool(bashToolDefinition);
+  const definition: BashToolDefinition = { ...bashToolDefinition };
+  // Feature detection is the contract: createBashTool is the probe; older Pi declares no
+  // outputSchema, leaving it unset there. AgentTool types it as `object`; at runtime it is a
+  // TypeBox schema.
+  const { outputSchema } = createBashTool(".");
+  if (outputSchema !== undefined) {
+    definition.outputSchema = outputSchema as TSchema;
+  }
+  pi.registerTool(definition);
 }
